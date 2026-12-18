@@ -82,9 +82,6 @@ ruby rt{font-size:.45em;font-weight:500}
 .setup ol{font-size:1.2rem;line-height:2.1;padding-left:1.5rem;margin:0 0 1rem}
 .setup .btns{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
 .setup .btns .go{align-self:auto}
-.stage #primary{position:fixed;left:50%;transform:translateX(-50%);bottom:1.25rem;z-index:6;box-shadow:0 .3rem 0 rgba(0,0,0,.25),0 .6rem 1.5rem rgba(0,0,0,.25)}
-.stage #primary:active{transform:translateX(-50%) translateY(.15rem)}
-#app{padding-bottom:6.5rem}
 .sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:.5rem 0 .1rem;margin-top:-.5rem}
 .mapimg{width:100%;max-height:55vh;object-fit:contain;border-radius:.6rem;cursor:zoom-in;display:block;background:#fff}
 .mapcap{font-size:.85rem;color:var(--sub);margin:.3rem 0 .6rem;font-weight:700}
@@ -94,6 +91,37 @@ ruby rt{font-size:.45em;font-weight:500}
 .modal h2{margin-top:0}
 .modal .r{padding:.6rem 0;border-top:1px dashed var(--line);line-height:1.9}
 .modal .r b{margin-right:.5rem}
+
+/* ---- 1画面に収める（スクロールなし） ---- */
+html{font-size:clamp(12px,min(1.4vw,2.2vh),26px)}
+html,body{height:100%;overflow:hidden}
+body{min-height:0}
+#app{height:100vh;height:100dvh;max-width:none;margin:0;padding:.6rem .9rem .7rem;display:flex;flex-direction:column;gap:.4rem}
+.sticky{position:static;margin:0;padding:0;background:none;flex:none}
+.top{margin-bottom:.4rem;gap:.6rem}
+.prog{margin-bottom:0}
+.main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(14rem,30%);align-items:stretch}
+.stage{min-height:0;height:100%;overflow:auto;padding:1rem 1.4rem;gap:.7rem}
+.bigicon{font-size:clamp(2.5rem,min(9vh,8vw),5rem)}
+.evtext{font-size:clamp(1.3rem,min(3.6vw,6.2vh),3.6rem);line-height:1.55}
+.rulebox{font-size:1.1rem;line-height:1.8}
+.go{flex:none;padding:.6rem 1.8rem;font-size:1.4rem}
+.side{height:100%;min-height:0;gap:.6rem}
+.effpanel{flex:0 1 auto;overflow:auto;max-height:45%}
+.mappanel{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.mapwrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:.4rem}
+.mapcap{flex:none;margin:0}
+.mapimg{flex:1 1 0;min-height:0;max-height:none;width:100%;object-fit:contain;margin:0}
+.maphint{flex:none;margin-top:.3rem}
+.maprow{flex:1 1 0;min-height:0;display:flex;gap:.4rem}
+.maprow .mapimg{flex:1 1 0;min-width:0;width:auto;height:100%}
+@media (max-width:900px),(max-aspect-ratio:1/1){
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}
+  .side{flex-direction:row}
+  .side .panel{flex:1 1 0;min-width:0}
+  .effpanel{max-height:none}
+}
+.setup{max-height:100%;overflow:auto;margin:auto;width:100%}
 </style>
 <div id="app"></div>
 <script>
@@ -197,13 +225,13 @@ function effHTML(n){
 function mapsHTML(n){
   const a=activeAt(n).filter(e=>e.start===n&&MAPS[e.start+':'+e.type]);
   if(!a.length)return '';
-  return `<div class="panel"><h3>${rb('{災害|さいがい}が{起|お}きた{場所|ばしょ}')}</h3>`+a.map(e=>{
+  return `<div class="panel mappanel"><h3>${rb('{災害|さいがい}が{起|お}きた{場所|ばしょ}')}</h3><div class="mapwrap">`+a.map(e=>{
     const srcs=[].concat(MAPS[e.start+':'+e.type]),ty=TYPES[e.type];
-    return `<div class="mapcap">${ty.icon} ターン${e.start}の${rb(ty.short)}</div>`+srcs.map((src,i)=>`<img class="mapimg" style="margin-bottom:.5rem" src="${src}" alt="ターン${e.start}の災害が起きた場所${srcs.length>1?' '+(i+1):''}" data-act="zoom" data-src="${src}">`).join('');
-  }).join('')+`<div class="empty" style="margin-top:.3rem">タップでおおきく</div></div>`;
+    return `<div class="mapcap">${ty.icon} ターン${e.start}の${rb(ty.short)}</div><div class="maprow">`+srcs.map((src,i)=>`<img class="mapimg" src="${src}" alt="ターン${e.start}の災害が起きた場所${srcs.length>1?' '+(i+1):''}" data-act="zoom" data-src="${src}">`).join('')+'</div>';
+  }).join('')+`</div><div class="empty maphint">タップでおおきく</div></div>`;
 }
 function sideHTML(){
-  return `<div class="side"><div class="panel"><h3>${rb('いま{続|つづ}いている{災害|さいがい}')}</h3>${effHTML(S.turn)}</div>${mapsHTML(S.turn)}</div>`;
+  return `<div class="side"><div class="panel effpanel"><h3>${rb('いま{続|つづ}いている{災害|さいがい}')}</h3>${effHTML(S.turn)}</div>${mapsHTML(S.turn)}</div>`;
 }
 function stageHTML(){
   const t=T[S.turn],ty=TYPES[t.type];
@@ -220,7 +248,7 @@ function stageHTML(){
   }
   return `<div class="mini"><span>${ty.icon}</span><div>${rb(TX[t.type])}</div></div>
     <div class="spacer"></div>
-    <p class="evtext center" style="font-size:clamp(2.6rem,7vw,6.5rem)">🎲 ${rb('さいころを{振|ふ}りましょう。')}</p>
+    <p class="evtext center" style="font-size:clamp(1.8rem,min(7vw,11vh),5.5rem)">🎲 ${rb('さいころを{振|ふ}りましょう。')}</p>
     <div class="spacer"></div>
     <button class="go" id="primary" data-act="pnext">つぎのターンへ ▶</button>`;
 }
